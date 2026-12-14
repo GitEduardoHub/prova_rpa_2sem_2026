@@ -5,6 +5,8 @@ from modules.catalogo import raspar_catalogo
 from modules.erp import lancar_faturas_erp
 from modules.faturas import processar_faturas
 from modules.lote import processar_lotes
+from modules.notificacao import enviar_resumo_email
+from modules.portal import processar_portal
 from utils.estado import GerenciadorEstado
 from utils.logger import obter_logger
 
@@ -33,9 +35,21 @@ def executar_comando(comando: str, config: dict[str, Any], limpar_estado: bool =
     if cmd == "erp":
         lancar_faturas_erp(config)
         return 0
+    if cmd == "portal":
+        processar_portal(config)
+        return 0
+    if cmd == "email":
+        return 0 if enviar_resumo_email(config) else 1
+    if cmd == "tudo":
+        processar_lotes(config)
+        raspar_catalogo(config)
+        processar_faturas(config)
+        lancar_faturas_erp(config)
+        processar_portal(config)
+        return 0 if enviar_resumo_email(config) else 1
 
-    if cmd in {"desktop", "portal", "email", "tudo"}:
-        logger.warning(f"O módulo '{cmd}' será implementado nas próximas etapas.")
+    if cmd == "desktop":
+        logger.warning("O módulo 'desktop' será implementado na Parte 8.")
         return 0
 
     logger.error(f"Comando desconhecido: '{comando}'.")
