@@ -1,7 +1,7 @@
 ﻿import sys
-from typing import Any
 from config.settings import carregar_configuracoes, exibir_configuracoes
 from modules.catalogo import raspar_catalogo
+from modules.desktop import lancar_erp_desktop
 from modules.erp import lancar_faturas_erp
 from modules.faturas import processar_faturas
 from modules.lote import processar_lotes
@@ -12,82 +12,41 @@ from utils.logger import obter_logger
 
 logger = obter_logger()
 
-
-def executar_comando(comando: str, config: dict[str, Any], limpar_estado: bool = False) -> int:
-    cmd = comando.strip().lower()
-    logger.info(f"Iniciando execução do comando: '{cmd}' (limpar_estado={limpar_estado})")
-
-    if limpar_estado:
+def executar_comando(cmd: str, config: dict, limpar: bool = False) -> int:
+    c = cmd.strip().lower()
+    if limpar:
         GerenciadorEstado(config["DIRETORIO_ESTADO"]).limpar()
-
-    if cmd == "config":
-        exibir_configuracoes(config)
+    acoes = {
+        "config": lambda: exibir_configuracoes(config),
+        "lote": lambda: processar_lotes(config),
+        "desktop": lambda: lancar_erp_desktop(config),
+        "catalogo": lambda: raspar_catalogo(config),
+        "faturas": lambda: processar_faturas(config),
+        "erp": lambda: lancar_faturas_erp(config),
+        "portal": lambda: processar_portal(config),
+        "email": lambda: enviar_resumo_email(config),
+    }
+    if c == "tudo":
+        for etapa in ("lote", "catalogo", "faturas", "erp", "portal", "desktop", "email"):
+            acoes[etapa]()
         return 0
-    if cmd == "lote":
-        processar_lotes(config)
+    if c in acoes:
+        acoes[c]()
         return 0
-    if cmd == "catalogo":
-        raspar_catalogo(config)
-        return 0
-    if cmd == "faturas":
-        processar_faturas(config)
-        return 0
-    if cmd == "erp":
-        lancar_faturas_erp(config)
-        return 0
-    if cmd == "portal":
-        processar_portal(config)
-        return 0
-    if cmd == "email":
-        return 0 if enviar_resumo_email(config) else 1
-    if cmd == "tudo":
-        processar_lotes(config)
-        raspar_catalogo(config)
-        processar_faturas(config)
-        lancar_faturas_erp(config)
-        processar_portal(config)
-        return 0 if enviar_resumo_email(config) else 1
-
-    if cmd == "desktop":
-        logger.warning("O módulo 'desktop' será implementado na Parte 8.")
-        return 0
-
-    logger.error(f"Comando desconhecido: '{comando}'.")
+    logger.error(f"Comando desconhecido: {cmd}")
     return 1
 
-
-def menu_interativo(config: dict[str, Any]) -> int:
-    opcoes = {
-        "1": "config", "2": "lote", "3": "desktop", "4": "catalogo",
-        "5": "faturas", "6": "erp", "7": "portal", "8": "email", "9": "tudo",
-    }
-    while True:
-        print("\n=== Robô Contas a Pagar - ContaFacil BPO ===")
-        print("1 - config   | 2 - lote    | 3 - desktop")
-        print("4 - catalogo | 5 - faturas | 6 - erp")
-        print("7 - portal   | 8 - email   | 9 - tudo | 0 - Sair")
-        escolha = input("\nEscolha uma opção: ").strip()
-        if escolha == "0":
-            return 0
-        comando = opcoes.get(escolha)
-        if not comando:
-            print("Opção inválida.")
-            continue
-        executar_comando(comando, config)
-
-
 def main() -> int:
-    try:
-        config = carregar_configuracoes()
-        args = [arg for arg in sys.argv[1:] if arg != "--limpar-estado"]
-        limpar_estado = "--limpar-estado" in sys.argv[1:]
-        if not args:
-            return menu_interativo(config)
-        return executar_comando(args[0], config, limpar_estado=limpar_estado)
-    except Exception as erro:
-        logger.exception(f"Falha crítica: {erro}")
-        return 1
-
+    config = carregar_configuracoes()
+    limpar = "--limpar-estado" in sys.argv[1:]
+    args = [a for a in sys.argv[1:] if a != "--limpar-estado"]
+    if args:
+        return executar_comando(args[0], config, limpar)
+    while True:
+        op = input("\nComando (config/lote/desktop/catalogo/faturas/erp/portal/email/tudo/sair): ").strip().lower()
+        if op in ("0", "sair"):
+            return 0
+        executar_comando(op, config)
 
 if __name__ == "__main__":
     sys.exit(main())

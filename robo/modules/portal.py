@@ -127,10 +127,8 @@ def _aprovar_fatura_individual(
     nova_aba = next(h for h in driver.window_handles if h not in abas_antes)
     driver.switch_to.window(nova_aba)
 
-    wait.until(lambda d: len(d.find_element(By.TAG_NAME, "body").text.strip()) > 0)
-    texto_aba = driver.find_element(By.TAG_NAME, "body").text
-    match_prot = re.search(r"\b([A-Z]{2,6}-\d{4,}[A-Z0-9-]*)\b", texto_aba)
-    protocolo = match_prot.group(1) if match_prot else ""
+    elem_prot = wait.until(EC.visibility_of_element_located((By.ID, "protocolo")))
+    protocolo = elem_prot.text.strip()
 
     driver.close()
     driver.switch_to.window(aba_original)
