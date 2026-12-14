@@ -1,6 +1,8 @@
 ﻿import sys
 from typing import Any
 from config.settings import carregar_configuracoes, exibir_configuracoes
+from modules.catalogo import raspar_catalogo
+from modules.faturas import processar_faturas
 from modules.lote import processar_lotes
 from utils.estado import GerenciadorEstado
 from utils.logger import obter_logger
@@ -24,10 +26,16 @@ def executar_comando(comando: str, config: dict[str, Any], limpar_estado: bool =
         processar_lotes(config)
         return 0
 
+    if cmd == "catalogo":
+        raspar_catalogo(config)
+        return 0
+
+    if cmd == "faturas":
+        processar_faturas(config)
+        return 0
+
     comandos_futuros = {
         "desktop",
-        "catalogo",
-        "faturas",
         "erp",
         "portal",
         "email",
